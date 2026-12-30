@@ -36,8 +36,10 @@ export function createBabylonScene(
   const target = (event: PointerEvent): string | undefined => {
     const box = canvas.getBoundingClientRect();
     if (!box.width || !box.height) return;
-    const hit = scene.pick((event.clientX - box.left) * engine.getRenderWidth() / box.width,
-      (event.clientY - box.top) * engine.getRenderHeight() / box.height);
+    const hit = scene.pick(
+      ((event.clientX - box.left) * engine.getRenderWidth()) / box.width,
+      ((event.clientY - box.top) * engine.getRenderHeight()) / box.height,
+    );
     const meta = hit?.pickedMesh?.metadata;
     if (!meta?.enemyId) return;
     const uv = hit?.getTextureCoordinates();
@@ -71,9 +73,9 @@ export function createBabylonScene(
     camera.fov = CAMERA_VERTICAL_FOV;
     scene.activeCamera = camera;
     const kit = sanctuary(world);
-    const wall = surface(scene, 'wall', world.seed),
-      floor = surface(scene, 'paving', world.seed + 13),
-      metal = surface(scene, 'iron', world.seed + 71);
+    const wall = surface(scene, 'wall'),
+      floor = surface(scene, 'paving'),
+      metal = surface(scene, 'iron');
     const mats = [wall, floor, metal];
     for (const [geometry, material] of [
       [kit.stone, wall],
@@ -83,6 +85,12 @@ export function createBabylonScene(
       const m = geometry.mesh(material.name, scene);
       m.material = material;
       m.freezeWorldMatrix();
+    }
+    for (const batch of kit.courses) {
+      const mesh = batch.mesh('courses', scene);
+      mesh.material = wall;
+      mesh.isPickable = false;
+      mesh.freezeWorldMatrix();
     }
     const gate = kit.gate.mesh('portcullis', scene),
       artifact = kit.relic.mesh('transmitter', scene);
@@ -102,16 +110,22 @@ export function createBabylonScene(
       tempo = Vector2.Zero(),
       response = Vector4.Zero(),
       air = Vector4.Zero(),
+      music = Vector4.Zero(),
+      tide = Vector3.Zero(),
       echo = Vector4.Zero();
+    let limit = 1080;
+    let previousDraw = 0,
+      slowFrames = 0,
+      fastFrames = 0;
     const resize = () => {
       const w = Math.max(1, canvas.clientWidth),
         h = Math.max(1, canvas.clientHeight);
-      const ratio = Math.min(1, 384 / Math.max(w, h));
+      const ratio = Math.min(window.devicePixelRatio || 1, limit / Math.max(w, h));
       screen.set(Math.max(1, Math.round(w * ratio)), Math.max(1, Math.round(h * ratio)));
       engine.setSize(screen.x, screen.y);
       mats.forEach((m) => m.setVector2('screen', screen));
     };
-    canvas.style.imageRendering = 'pixelated';
+    canvas.style.imageRendering = 'auto';
     resize();
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(resize);
@@ -121,16 +135,41 @@ export function createBabylonScene(
     canvas.addEventListener('pointerup', select);
     canvas.addEventListener('pointermove', hover);
     return {
-      update({navigation, audio, director, reducedMotion, motion, response: signal, encounters}: SceneFrame) {
+      update({
+        navigation,
+        audio,
+        resonance,
+        director,
+        reducedMotion,
+        motion,
+        response: signal,
+        encounters,
+      }: SceneFrame) {
         if (disposed) return;
+        // Only reduce resolution after sustained load. Ignore a single
+        // long shader compilation, resize or return from a hidden tab.
+        const now = performance.now();
+        const ms = now - previousDraw;
+        previousDraw = now;
+        slowFrames = ms > 48 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+        fastFrames = ms < 21 ? fastFrames + 1 : 0;
+        if (fastFrames >= 120 && limit < 1080) {
+          limit = limit === 480 ? 720 : 1080;
+          fastFrames = 0;
+          resize();
+        } else if (slowFrames >= 6 && limit > 480) {
+          limit = limit === 1080 && ms < 120 ? 720 : 480;
+          slowFrames = 0;
+          resize();
+        }
         const {pose} = navigation;
         camera.position.set(pose.x, pose.y, pose.z);
         camera.rotation.y = pose.yaw;
         gate.position.y = director.gateOpen * 3.85;
         const moving = audio.playing && !reducedMotion && motion > 0;
         const cadence = signal?.cadence ?? 0;
-        const beatPulse = audio.available && audio.bpm > 0 && audio.beatConfidence > .65
-          ? signal?.tempoPulse : undefined;
+        const beatPulse =
+          audio.available && audio.bpm > 0 && audio.beatConfidence > 0.65 ? signal?.tempoPulse : undefined;
         echo.w = 0;
         for (const sprite of sprites) {
           const state = encounters?.enemies.find((enemy) => enemy.id === sprite.id);
@@ -139,24 +178,30 @@ export function createBabylonScene(
             echo.set(sprite.x, 1.4, sprite.z, signal.reaction);
           }
         }
-        artifact.rotation.y = Math.PI / 2 + (moving ? Math.sin(director.cycleTime * .24) * .24 * motion : 0);
+        artifact.rotation.y = Math.PI / 2 + (moving ? Math.sin(director.cycleTime * 0.24) * 0.24 * motion : 0);
         const breath = moving ? Math.max(0, beatPulse ?? 0) : 0;
-        artifact.scaling.set(1 + breath * .065, 1 - breath * .035, 1 + breath * .065);
-        gate.scaling.x = 1 + (moving ? (signal?.resonance ?? 0) * .024 : 0);
+        artifact.scaling.set(1 + breath * 0.065, 1 - breath * 0.035, 1 + breath * 0.065);
+        gate.scaling.x = 1 + (moving ? (signal?.resonance ?? 0) * 0.024 : 0);
         response.set(
           Math.round((signal?.lantern ?? 0) * 5) / 5,
           signal?.intensity ?? 0,
           signal?.dust ?? 0,
-          Math.min(1, director.artifact * .45 + (signal?.runes ?? 0) * .68),
+          Math.min(1, director.artifact * 0.45 + (signal?.runes ?? 0) * 0.68),
         );
         tempo.set(signal?.tempoPulse ?? 0, signal?.tempoColor ?? 0);
         air.set(
-          Math.min(1, (director.palette === 'violet' ? .60 : .02) + director.atmosphere * .20 + response.y * .20),
+          Math.min(1, (director.palette === 'violet' ? 0.6 : 0.02) + director.atmosphere * 0.2 + response.y * 0.2),
           director.reveal,
-          signal?.fog ?? .45,
+          signal?.fog ?? 0.45,
           moving ? Math.floor(audio.time * 2) : 0,
         );
+        music.set(resonance.pressure, resonance.inscription, resonance.shimmer, resonance.lift);
+        tide.set(resonance.wave, resonance.strength, resonance.drift);
+        const seals = encounters?.enemies.reduce((sum, enemy) => sum + Number(enemy.acknowledged), 0) ?? 0;
         for (const m of mats) {
+          m.setVector4('music', music);
+          m.setVector3('tide', tide);
+          m.setFloat('seals', seals);
           m.setVector3('eye', camera.position);
           m.setVector4('response', response);
           m.setVector2('tempo', tempo);

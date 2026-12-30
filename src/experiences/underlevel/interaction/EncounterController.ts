@@ -4,7 +4,7 @@ import type {
 
 export const ENEMIES: EnemyDefinition[] = [
   {
-    id: 'bone-listener', name: 'BONE LISTENER', kind: 'bone', x: 0, z: 12, height: 2, width: 1.7,
+    id: 'bone-listener', name: 'BONE LISTENER', kind: 'bone', x: 0, z: 12, height: 2.7, width: 2.28,
     signal: 'bass', description: 'Its bones move with the bass.', reply: 'The bones answer.',
   },
   {
@@ -12,7 +12,7 @@ export const ENEMIES: EnemyDefinition[] = [
     signal: 'mid', description: 'Its pupil follows the mids.', reply: 'The eye opens.',
   },
   {
-    id: 'ash-moth', name: 'ASH MOTH', kind: 'moth', x: 4, z: 44, height: 2, width: 1.7,
+    id: 'ash-moth', name: 'ASH MOTH', kind: 'moth', x: 4, z: 44, height: 3, width: 2.54,
     signal: 'high', description: 'Its wings catch the highs.', reply: 'Ash falls from its wings.',
   },
 ];

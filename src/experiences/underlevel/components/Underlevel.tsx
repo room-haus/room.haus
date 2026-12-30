@@ -9,12 +9,14 @@ import {ExperienceDirector, resolveGateClearance} from '../director/ExperienceDi
 import {NarrationDirector} from '../director/Narration';
 import type {Narration} from '../director/Narration';
 import {EncounterController} from '../interaction/EncounterController';
+import {RoomResonance} from '../interaction/RoomResonance';
 import {mapSignals} from '../interaction/SignalMapper';
 import {createDungeon} from '../world/DungeonGraph';
 import {NavigationController} from '../world/NavigationController';
 import {horizontalViewHalfAngle} from '../view';
-import poster from '../assets/threshold.png';
-import {DungeonMap, DungeonTitle, EncounterPlate, ManaPlate, PlayerCard, SignalMap, SignalMeters} from './DungeonHud';
+import poster from '../assets/threshold.jpg';
+import logo from '../../../images/logo.png';
+import {DungeonMap, Seals, EncounterPlate, ManaPlate, PlayerCard, SignalMap, SignalMeters} from './DungeonHud';
 import type {SignalMetersHandle} from './DungeonHud';
 import {elapsedTime, Player} from './Player';
 
@@ -45,6 +47,7 @@ interface Diagnostics {
   metrics: SceneMetrics | null;
   encounters: EncounterSnapshot;
   response: WorldResponse;
+  resonance?: ReturnType<RoomResonance['update']>;
   narration: Narration | null;
 }
 
@@ -71,6 +74,8 @@ function SignalPanel({id, diagnostics}: {id: string; diagnostics: Diagnostics}) 
         {signalFields.map(field => (
           <div key={field}><dt>{field}</dt><dd>{audio.available ? audio[field].toFixed(2) : '—'}</dd></div>
         ))}
+        <div><dt>Walls</dt><dd>{diagnostics.resonance?.pressure.toFixed(2)}</dd></div>
+        <div><dt>Vault</dt><dd>{diagnostics.resonance?.lift.toFixed(2)}</dd></div>
         <div><dt>FPS</dt><dd>{metrics ? Math.round(metrics.fps) : '—'}</dd></div>
         <div><dt>Draw calls</dt><dd>{metrics?.drawCalls ?? '—'}</dd></div>
       </dl>
@@ -265,6 +270,7 @@ export function Underlevel({onClose}: {onClose: () => void}) {
     if (!entered || !audio || !navigation || !encounters || !storyteller) return;
 
     const director = new ExperienceDirector();
+    const room = new RoomResonance();
     let frameRequest = 0;
     let previous = 0;
     let publishedAt = -Infinity;
@@ -273,9 +279,12 @@ export function Underlevel({onClose}: {onClose: () => void}) {
     let pose = latestNavigation.current.pose;
 
     const render = (now: number) => {
-      const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
+      // Keep the navigation step small. Passing that cap into the analyser
+      // would mistake a slow graphics frame for a jump in the media clock.
+      const elapsed = previous ? (now - previous) / 1000 : 0;
+      const delta = Math.min(elapsed, .05);
       previous = now;
-      const frame = audio.sample(delta);
+      const frame = audio.sample(elapsed);
       const media = audio.source.media;
       // The media clock also stays authoritative after a hidden tab was paused
       // by native controls. A paused clock holds DRIFT without losing seek state.
@@ -283,6 +292,7 @@ export function Underlevel({onClose}: {onClose: () => void}) {
       if (requestedSeek.current) {
         encounters.reset();
         storyteller.reset();
+        room.reset();
       }
       requestedSeek.current = false;
       const chapter = resolveGateClearance(director.update(frame), pose, world);
@@ -293,6 +303,7 @@ export function Underlevel({onClose}: {onClose: () => void}) {
       latestSignals.current = {audio: frame, director: chapter};
       const encounterSnapshot = encounters.update(frame, current, settings.reduced, settings.motion, delta, chapter.gateOpen, viewAngle());
       const response = mapSignals(frame, chapter, encounterSnapshot, settings.reduced, settings.motion);
+      const resonance = room.update(frame, chapter, settings.reduced ? 0 : settings.motion);
       const narration = storyteller.update({audio: frame, director: chapter, navigation: current, encounters: encounterSnapshot});
       if (now - meteredAt >= 80) {
         metersRef.current?.update(frame, response.source, response.tempoPulse);
@@ -300,7 +311,7 @@ export function Underlevel({onClose}: {onClose: () => void}) {
       }
       const scene = sceneRef.current;
       try {
-        scene?.update({audio: frame, director: chapter, navigation: current, reducedMotion: settings.reduced,
+        scene?.update({resonance, audio: frame, director: chapter, navigation: current, reducedMotion: settings.reduced,
           motion: settings.motion, delta: frame.playing ? delta : 0, response, encounters: encounterSnapshot});
       } catch {
         sceneRef.current = null;
@@ -314,7 +325,7 @@ export function Underlevel({onClose}: {onClose: () => void}) {
         const snapshot = audio.snapshot();
         setPlayback(snapshot);
         setNativeOnly(Boolean(media && !audio.source.analyser));
-        setDiagnostics({audio: {...frame}, director: chapter, navigation: current,
+        setDiagnostics({audio: {...frame}, resonance: {...resonance}, director: chapter, navigation: current,
           metrics: settings.debug ? scene?.metrics() ?? null : null, response, encounters: copyEncounters(encounterSnapshot), narration});
       }
       frameRequest = requestAnimationFrame(render);
@@ -392,7 +403,8 @@ export function Underlevel({onClose}: {onClose: () => void}) {
     setMode(navigation.mode);
   };
 
-  const onCanvasKey = (event: KeyboardEvent<HTMLCanvasElement>) => {
+  const onSceneKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (sceneState !== 'ready' || event.target instanceof HTMLInputElement || event.target instanceof HTMLMediaElement) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const direction = keys.get(event.key.toLowerCase());
     if (!direction || mode === 'STILL') return;
@@ -436,36 +448,35 @@ export function Underlevel({onClose}: {onClose: () => void}) {
   const narration = diagnostics.narration;
   return (
     <main className={entered ? 'ul-shell ul-shell--inside' : 'ul-shell'}>
-      {!entered && <header className="ul-header">
-        <span className="ul-wordmark">ROOM / LABS</span>
-        <button type="button" aria-label="Exit Underlevel" onClick={onClose}>Back to Labs</button>
-      </header>}
-
       {!entered ? (
         <>
+          <header className="ul-header">
+            <div className="ul-wordmark"><img src={logo} alt="ROOM" /> Labs</div>
+            <button type="button" aria-label="Exit Underlevel" onClick={onClose}>Back to Labs ↗</button>
+          </header>
           <section className="ul-cover" aria-labelledby="underlevel-title">
-            <img src={poster} alt="" className="ul-poster" fetchPriority="high" />
             <div className="ul-cover-copy">
-              <p className="ul-kicker">A place beneath ROOM.</p>
-              <h1 id="underlevel-title"><DungeonTitle /></h1>
-              <p>Follow the mix through a space that changes with the sound. You can leave the journey to the music.</p>
+              <p className="ul-kicker">{mix.id} <span /> A listening dungeon</p>
+              <h1 id="underlevel-title">The <br/>Underlevel</h1>
+              <p className="ul-invite">Three apparitions wait beneath ROOM. Follow the mix through the dark, or use the arrows to wander.</p>
               <button ref={enterRef} type="button" className="ul-enter" onClick={enter}>
                 <span>Enter / play mix</span><span aria-hidden="true">↘</span>
               </button>
             </div>
+            <div className="ul-print"><img src={poster} alt="A lone figure climbs towards a radiant eye in a vaulted crypt." fetchPriority="high" /></div>
           </section>
           <footer className="ul-entry-footer">
-            <a href={archiveUrl}>{mix.id} <span aria-hidden="true">/</span> {mix.artist} <span aria-hidden="true">↗</span></a>
-            <button className="ul-text-button" type="button" aria-pressed={reduced} onClick={toggleReduced}>Reduced motion</button>
+            <a href={archiveUrl}>{mix.artist} <span aria-hidden="true">/</span> {mix.title} ↗</a>
+            <button type="button" aria-pressed={reduced} onClick={toggleReduced}>Reduced motion</button>
           </footer>
         </>
       ) : (
         <>
-          <div className="ul-console" data-view={sceneState === 'ready' ? 'dungeon' : 'poster'}>
+          <div className="ul-console" onKeyDown={onSceneKey} data-view={sceneState === 'ready' ? 'dungeon' : 'poster'}>
             <div className="ul-chapter-bar">
-              <h1 ref={sceneHeadingRef} tabIndex={-1}><DungeonTitle /></h1>
-              <p className="ul-label">{diagnostics.director.chapter} <span className="ul-mode-tag">{mode}</span></p>
-              <button type="button" className="ul-exit" aria-label="Exit Underlevel" onClick={exit}>Exit</button>
+              <h1 ref={sceneHeadingRef} tabIndex={-1}><img src={logo} alt="" />The Underlevel</h1>
+              <p className="ul-label">{diagnostics.director.chapter}</p>
+              <button type="button" className="ul-exit" aria-label="Exit Underlevel" onClick={exit}>Exit ↗</button>
             </div>
             <section className="ul-stage" aria-label="Underlevel scene"
               data-mode={mode} data-chapter={diagnostics.director.chapter} data-gate={diagnostics.director.gateOpen.toFixed(3)}
@@ -474,13 +485,17 @@ export function Underlevel({onClose}: {onClose: () => void}) {
               data-enemy={selectedEnemy?.id ?? ''} data-enemy-health={selectedEnemy?.health}
               data-reaction={diagnostics.encounters.reaction > 0 ? diagnostics.encounters.message : ''}
               data-signal-source={diagnostics.response.source} data-mana={diagnostics.encounters.mana?.toFixed(3)}
+              data-wall-pressure={diagnostics.resonance?.pressure.toFixed(3)}
+              data-vault-lift={diagnostics.resonance?.lift.toFixed(3)}
+              data-inscription={diagnostics.resonance?.inscription.toFixed(3)}
+              data-shimmer={diagnostics.resonance?.shimmer.toFixed(3)}
               data-tempo-pulse={diagnostics.response.tempoPulse.toFixed(3)}
               data-tempo-color={diagnostics.response.tempoColor.toFixed(3)}
               data-bpm={diagnostics.audio.bpm.toFixed(2)} data-beat-confidence={diagnostics.audio.beatConfidence.toFixed(3)}>
               {sceneState !== 'ready' && <img src={poster} className="ul-poster" alt="" />}
               {sceneState !== 'fallback' && (
                 <canvas key={sceneAttempt} ref={canvasRef} className="ul-canvas" tabIndex={sceneState === 'ready' ? 0 : -1}
-                  aria-label="Dungeon view. Use arrow keys or W, A, S, D to navigate." onKeyDown={onCanvasKey} />
+                  aria-label="Dungeon view. Use arrow keys or W, A, S, D to navigate." />
               )}
               {sceneState === 'loading' && <p className="ul-scene-note" role="status">Opening the Underlevel…</p>}
               {sceneState === 'fallback' && <div className="ul-scene-note">
@@ -489,6 +504,9 @@ export function Underlevel({onClose}: {onClose: () => void}) {
               </div>}
               {sceneState === 'ready' && diagnostics.navigation.resumeOffered && mode === 'EXPLORE' && !reduced &&
                 <button className="ul-text-button ul-resume" type="button" onClick={() => chooseMode('DRIFT')}>Resume drift</button>}
+              {sceneState === 'ready' && <div className="ul-pocket-seals" aria-hidden="true">
+                {diagnostics.encounters.enemies.map(enemy => <span key={enemy.id} data-marked={enemy.acknowledged}>✦</span>)}
+              </div>}
               {debug && <SignalPanel id="ul-diagnostics" diagnostics={diagnostics} />}
             </section>
 
@@ -505,7 +523,7 @@ export function Underlevel({onClose}: {onClose: () => void}) {
             </section>}
 
             <section className="ul-story" aria-label="Dungeon messages" aria-live="off" data-message-id={narration?.id ?? ''} data-message-kind={narration?.kind ?? ''}>
-              <p>{narration?.text ?? '\u00a0'}</p>
+              <p>{narration?.text ?? '✧'}</p>
             </section>
 
             {sceneState === 'ready' && <aside className="ul-party" aria-label="Encounter console">
@@ -519,11 +537,8 @@ export function Underlevel({onClose}: {onClose: () => void}) {
             {sceneState === 'ready' && <aside className="ul-instruments" aria-label="Dungeon instruments">
               <DungeonMap world={world} pose={diagnostics.navigation.pose} />
               <SignalMeters ref={metersRef} audio={diagnostics.audio} source={diagnostics.response.source} />
+              <Seals encounters={diagnostics.encounters} />
             </aside>}
-
-            <div className="ul-weather-line" aria-label="Dungeon status">
-              <span>Visitor / Unverified</span><span>Door weather / Indoor rain</span>
-            </div>
 
             <Player playback={playback} native={native} volume={volume} onToggle={togglePlayback} onSeek={seek}
               onVolume={changeVolume} nativeHost={nativeHost} />

@@ -1,5 +1,5 @@
 import discPoster from '../experiences/disc-studies/poster.jpg';
-import underlevelPoster from '../experiences/underlevel/assets/threshold.png';
+import underlevelPoster from '../experiences/underlevel/assets/threshold.jpg';
 import balancePoster from '../experiences/hanging-balance/assets/poster.svg';
 import ensemblePoster from '../experiences/odd-ensemble/assets/poster.svg';
 import rallyPoster from '../experiences/endless-rally/assets/poster.svg';
@@ -28,7 +28,7 @@ export const experiences = [
     load:()=>import(/* webpackChunkName: "audio-reference" */ '../experiences/audio-reference')},
   {id:'disc-studies',category:'experiences',title:'Disc Studies',description:'Bend, split and twist a silver disc to slow the music, bring in echoes or sweep a filter. Play the loop or load your own audio.',poster:discPoster,
     load:()=>import(/* webpackChunkName: "disc-studies" */ '../experiences/disc-studies')},
-  {id:'underlevel',title:'The Underlevel',description:'A passive-first audiovisual dungeon. Let MX029 guide you from the corridor into the hall.',poster:underlevelPoster,
+  {id:'underlevel',title:'The Underlevel',description:'Three apparitions haunt a dungeon beneath ROOM. Follow the mix or find your own way through.',poster:underlevelPoster,
     load:()=>import(/* webpackChunkName: "underlevel" */ '../experiences/underlevel')},
   {id:'hanging-balance',category:'interactives',title:'Hanging Balance',description:'Five unlikely objects hang together. Listen to a mix, shift a weight, and let the rest follow.',poster:balancePoster,
     load:()=>import(/* webpackChunkName: "hanging-balance" */ '../experiences/hanging-balance')},

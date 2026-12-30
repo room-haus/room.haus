@@ -83,6 +83,42 @@ test('Underlevel audio clock reconstructs reveal and manual controls keep owners
   expect(await page.evaluate(() => window.__underlevelMedia.length)).toBe(1);
 });
 
+test('Underlevel architecture follows the analyser through a break with the camera held', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await fixture(page);
+  await enter(page);
+  await expect(stage(page)).toHaveAttribute('data-render-state', 'ready');
+  await page.getByRole('button', {name: 'STILL', exact: true}).click();
+  await seek(page, 69);
+  const pose = await stage(page).getAttribute('data-pose');
+  const room = async () => stage(page).evaluate(({dataset: d}) => ({
+    source: d.signalSource, time: Number(d.time), wall: Number(d.wallPressure), lift: Number(d.vaultLift),
+  }));
+  await expect.poll(async () => (await room()).time).toBeGreaterThan(69.6);
+  if (await page.locator('audio[controls]').count()) {
+    await expect.poll(async () => (await room()).source).toBe('cue');
+    await expect.poll(async () => (await room()).wall).toBe(0);
+    await expect(page.locator('audio[controls]')).toBeVisible();
+    return;
+  }
+  await expect.poll(async () => {
+    const s = await room();
+    return s.time < 74 && s.wall > .2 && s.lift > .18;
+  }).toBe(true);
+  await expect.poll(async () => {
+    const s = await room();
+    return s.time > 75 && s.time < 78 && s.wall < .03 && s.lift < .1;
+  }).toBe(true);
+  await expect.poll(async () => {
+    const s = await room();
+    return s.time >= 78 && s.wall > .2 && s.lift > .18;
+  }).toBe(true);
+  await expect(stage(page)).toHaveAttribute('data-pose', pose);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await expect(stage(page)).toHaveAttribute('data-wall-pressure', '0.000');
+  await expect(stage(page)).toHaveAttribute('data-vault-lift', '0.000');
+});
+
 test('Underlevel WebGL failure keeps the canonical native audio player', async ({page}) => {
   await fixture(page);
   await page.addInitScript(() => {
@@ -181,7 +217,7 @@ test('Underlevel HUD explains signal mappings and encounters reset on seek', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('Underlevel character cards accept direct pointer attacks and hold mana while paused', async ({page, isMobile}) => {
+test('Underlevel apparitions accept direct pointer attacks and hold mana while paused', async ({page, isMobile}) => {
   await page.emulateMedia({reducedMotion:'no-preference'});
   await fixture(page); await enter(page);
   await page.evaluate(() => window.__underlevelMedia[0].pause());
@@ -200,7 +236,7 @@ test('Underlevel character cards accept direct pointer attacks and hold mana whi
   await expect(stage(page)).toHaveAttribute('data-mana',mana);
 });
 
-test('Underlevel mobile targeting excludes a card outside the viewport', async ({page, isMobile}) => {
+test('Underlevel mobile targeting excludes an apparition outside the viewport', async ({page, isMobile}) => {
   test.skip(!isMobile,'Narrow viewport regression.');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await fixture(page); await enter(page);
@@ -305,4 +341,32 @@ test('Underlevel retries a failed download when reopened', async ({page}) => {
   await expect(page.getByRole('button', {name: /enter.*play mix/i})).toBeVisible();
   expect(blocked).toBe(true);
   expect(await page.evaluate(() => window.__underlevelMedia.length)).toBe(0);
+});
+
+test('Underlevel keeps all three seals through exploration and clears them on seek', async ({page}) => {
+  await fixture(page);
+  await enter(page);
+  await page.evaluate(() => window.__underlevelMedia[0].pause());
+  // STILL keeps us at the entrance while the music opens the gate.
+  await seek(page, 90);
+  await expect(stage(page)).toHaveAttribute('data-gate', '1.000');
+  const seals = page.getByRole('region', {name: 'Apparition seals'});
+  await page.getByRole('button', {name: 'Provoke Bone listener'}).click();
+  await expect(seals).toContainText('1 / 3');
+  await page.getByRole('button', {name: 'EXPLORE', exact: true}).click();
+  const step = async (key, field, expected) => {
+    await page.locator('canvas').press(key);
+    await expect.poll(async () => JSON.parse(await stage(page).getAttribute('data-pose'))[field]).toBeCloseTo(expected);
+  };
+  for (let z = 4; z <= 24; z += 4) await step('ArrowUp', 'z', z);
+  await step('ArrowRight', 'yaw', Math.PI / 2);
+  await page.getByRole('button', {name: 'Attack Hollow eye'}).click();
+  await expect(seals).toContainText('2 / 3');
+  await step('ArrowLeft', 'yaw', 0);
+  await step('ArrowUp', 'z', 28);
+  await step('ArrowUp', 'z', 32);
+  await page.getByRole('button', {name: 'Attack Ash moth'}).click();
+  await expect(seals).toContainText('The third eye opens.');
+  await seek(page, 92);
+  await expect(seals).toContainText('0 / 3');
 });
