@@ -16,7 +16,8 @@
     "pts": "0.6.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "styled-components": "6.6.0"
+    "styled-components": "6.6.0",
+    "three": "0.188.0"
   },
   "license": "MIT",
   "scripts": {

@@ -46,6 +46,7 @@ const site = (_env, argv) => ({
   resolve: {alias: {src}, extensions: ['.tsx', '.ts', '.js', '.mjs', '.json']},
   module: {
     rules: [
+      {test: /\.(vert|frag)$/, include: path.join(src, 'experiences/disc-studies'), type: 'asset/source'},
       {test: /\.tsx?$/, include: path.join(src, 'experiences'), loader: 'babel-loader', options: {envName: argv.mode, presets: ['@babel/preset-typescript']}},
       {test: /\.js$/, include: src, exclude: /worklets/, loader: 'babel-loader', options: {envName: argv.mode}},
       {test: /\.css$/, use: [MiniCssExtractPlugin.loader, 'css-loader']},

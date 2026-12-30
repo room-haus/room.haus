@@ -20,6 +20,8 @@ Open `/labs` for the seasonal experiment workspace. The intentionally plain logi
 
 The six initial studies use the existing Babylon renderer, loaded only after entering the workspace. Each study retains its controls while switching tabs; reset restores that study and its camera. Drag or use arrow keys to orbit, scroll/pinch or use plus/minus to zoom, and save a PNG with **Save image**. Reduced-motion preferences start the studies paused. Add experiments to `src/labs/studies.js` and their scene construction/updates to `src/labs/scene.js`. Run `npm run test:browser -- e2e/labs.spec.cjs` for login, scene switching, controls, export, mobile layouts and WebGL recovery checks.
 
+In **Experiences**, **Open Disc Studies** loads three Three.js sculptures. Play the original Return Signal demo loop or choose a local track. Drag or hold an arrow key to slow the track, add echoes or sweep a filter. Release to return to the mix. Use 1–3 to change studies, tap to ripple and scroll to zoom. Local files stay on the device. Exit or Escape stops playback and releases the session. Run `npm run test:browser:labs -- e2e/disc-studies.spec.cjs` for focused coverage.
+
 In **Experiences**, **Open The Underlevel** launches a full-screen MX029 dungeon inside Labs. Escape or Exit closes it and stops playback; the former `/underlevel/` URL returns 404.
 
 For Underlevel architecture, controls, signal mappings and validation evidence, see [the implementation notes](docs/underlevel/README.md) and [UX map](docs/underlevel/UX-MAP.md). Run `npm run typecheck:underlevel` and `npm run test:browser -- e2e/underlevel.spec.cjs` for its focused checks.
