@@ -1,6 +1,28 @@
-# The Underlevel — first vertical slice
+# The Underlevel
 
-**Latest revision:** contextual narration with 82 lines, a player character card, expanded BPM reactions and calibrated frequency meters in the compact DOS console. See [the UX map](UX-MAP.md) for reference notes, signal relationships and mode rules. Earlier implementation evidence below is retained as historical context; the latest revision evidence is at the end.
+## Three seals · December 29, 2026
+
+The entrance pairs ROOM’s cobalt ink, paper, wordmark and type with an original AI-generated sleeve. Inside, the engraved eye on the sleeve reappears as a creature and as a closed dial at the end of the hall. The three apparitions are original drawings made in code. The [UX map](UX-MAP.md) covers reference material, controls and signal mappings.
+
+Touch the Bone Listener, Hollow Eye and Ash Moth in one passage. Provoke, attack and Static all count. Each contact fills a seal. The third opens the eye and lights the hall. The gate still opens with the mix whether or not you interact. Seeking or starting a new passage clears the seals.
+
+### Moving masonry
+
+Each course is built from beveled solids with recessed joints. The shader moves a block’s vertices together using a shared centre, axis and weight. The two-tone shading takes its cue from *Return of the Obra Dinn*. Near the camera, the stipple follows the stone. At shallow angles the shader blends in a finer screen pattern to limit moiré. The longest canvas dimension adapts between caps of 1080, 720 and 480 pixels. The 128 × 152 textures in `render/apparitions.ts` still supply the creature silhouettes and hit masks.
+
+`interaction/RoomResonance.ts` follows the media clock. Bass accents push stones inward, mids fill carved symbols and highs lift dust. Four groups of pipes beside the transmitter and hall dial respond at different rates. Sustained energy lifts the ceiling and changes the light through the windows. A detected attack sends a wave along the floor and through the arches. STILL holds the camera while this continues. Pause holds the moving stonework. Seeking, reduced motion and zero motion clear the response. Without live analysis only a slow, cue-driven vault movement remains.
+
+The regression tests in `test/underlevel-resonance.test.mjs` use stored, quantized opening levels and separate RMS readings around the gate. The browser fixture exercises live analysis through a quiet interval while the camera stays fixed. To check the response by eye, select STILL in the corridor and listen across 1:14–1:20 with Diagnostics open.
+
+These browser captures use the 165-second synthetic playback fixture in `e2e/underlevel.spec.cjs`. The duration and levels in them belong to that fixture. They show the rendered states without testing the catalog stream.
+
+[Entry sleeve](seals-sleeve.png) · [Mobile encounter](seals-mobile.png) · [Hall with all three seals](seals-hall.png)
+
+![Bone Listener at the threshold](seals-corridor.png)
+
+## Earlier implementation notes
+
+The following sections document earlier revisions. Their captures, palettes and checks describe those versions.
 
 Open Labs → Experiences → Open The Underlevel. It runs in a full-screen modal at `/labs/#experiences`; no standalone Underlevel page is built. `/underlevel`, `/underlevel/` and `/underlevel/index.html` return 404. The existing Labs session gate controls access to the launcher.
 

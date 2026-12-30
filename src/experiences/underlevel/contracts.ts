@@ -11,7 +11,7 @@ export interface Pose { x: number; y: number; z: number; yaw: number }
 export interface Waypoint { time: number; x: number; z: number; yaw: number }
 export interface Dungeon { seed: number; tileSize: number; tiles: Tile[]; route: Waypoint[]; gate: {x: number; z: number}; artifact: {x: number; z: number}; duration: number }
 export interface NavigationState { mode: Mode; pose: Pose; resumeOffered: boolean }
-export interface SceneFrame { audio: AudioFrame; director: DirectorState; navigation: NavigationState; reducedMotion: boolean; motion: number; delta: number; response?: WorldResponse; encounters?: EncounterSnapshot }
+export interface SceneFrame { resonance: import('./interaction/RoomResonance').Resonance; audio: AudioFrame; director: DirectorState; navigation: NavigationState; reducedMotion: boolean; motion: number; delta: number; response?: WorldResponse; encounters?: EncounterSnapshot }
 export interface SceneMetrics { fps: number; meshes: number; drawCalls: number; width: number; height: number }
 export interface SceneHandle { update(frame: SceneFrame): void; metrics(): SceneMetrics; dispose(): void }
 

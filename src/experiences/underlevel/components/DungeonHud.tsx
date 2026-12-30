@@ -3,30 +3,6 @@ import type {Ref} from 'react';
 import type {AudioFrame, Dungeon, EncounterSnapshot, Mode, Pose, WorldResponse} from '../contracts';
 import {ENEMIES} from '../interaction/EncounterController';
 
-const glyphs: Record<string, string[]> = {
-  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
-  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
-  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
-  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
-  N: ['10001', '11001', '11001', '10101', '10011', '10011', '10001'],
-  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
-  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
-  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
-  V: ['10001', '10001', '10001', '10001', '01010', '01010', '00100'],
-};
-
-export function DungeonTitle() {
-  const title = 'THE UNDERLEVEL';
-  return <>
-    <span className="ul-sr">The Underlevel</span>
-    <svg className="ul-pixel-title" aria-hidden="true" viewBox={`0 0 ${title.length * 6 - 1} 7`} shapeRendering="crispEdges">
-      {Array.from(title).flatMap((letter, index) => (glyphs[letter] ?? []).flatMap((row, y) =>
-        Array.from(row).map((bit, x) => bit === '1' &&
-          <rect key={`${index}-${x}-${y}`} x={index * 6 + x} y={y} width="1" height="1" />)))}
-    </svg>
-  </>;
-}
-
 const bands = [
   {field: 'bass', title: 'Bass'},
   {field: 'mid', title: 'Mid'},
@@ -134,7 +110,7 @@ export function PlayerCard({mode, mana, audio, reducedMotion}: {
   const percent = Math.round(Math.max(0, Math.min(1, mana)) * 100);
   return <section className="ul-player-card" aria-label="Player character"
     data-tempo={!reducedMotion && estimatedTempo(audio) !== null}>
-    <div className="ul-board-heading"><strong>You</strong><span>Listener</span></div>
+    <div className="ul-board-heading"><strong>Listener</strong><span>I</span></div>
     <div className="ul-player-card-body">
       <svg className="ul-listener-portrait" aria-hidden="true" viewBox="0 0 11 11" shapeRendering="crispEdges">
         {listenerPortrait.flatMap((row, y) => Array.from(row).map((pixel, x) => pixel !== '.' &&
@@ -153,14 +129,19 @@ export function DungeonMap({world, pose}: {world: Dungeon; pose: Pose}) {
   const x = Math.round(pose.x / world.tileSize);
   const z = Math.round(pose.z / world.tileSize);
   return <section className="ul-map-board" aria-label="Dungeon map">
-    <strong>Map</strong>
-    <svg role="img" aria-label={`Current tile ${x}, ${z}`} viewBox="-12 -56 27 59" shapeRendering="crispEdges">
+    <div className="ul-board-heading"><strong>Atlas</strong><span>{x}, {z}</span></div>
+    <svg role="img" aria-label={`Current tile ${x}, ${z}`} viewBox="-40 -68 80 80">
+      <g fill="none" stroke="currentColor" strokeWidth=".35">
+        <circle cy="-28" r="33" /><circle cy="-28" r="35" strokeDasharray=".5 1.1" />
+        <path d="M-40 -28H40M0 -68V12 M-25 -53L25 -3 M25 -53L-25 -3" strokeDasharray="1 2" />
+      </g>
       {world.tiles.map(tile => (
-        <rect key={`${tile.x},${tile.z}`} x={tile.x * 4} y={-tile.z * 4} width="3" height="3"
+        <rect key={`${tile.x},${tile.z}`} x={tile.x * 4 - 1.5} y={-tile.z * 4 - 1.5} width="3" height="3"
           data-current={x === tile.x && z === tile.z} data-zone={tile.zone} />
       ))}
+      <path fill="var(--ul-gold)" stroke="#070e32" strokeWidth=".6" transform={`translate(${4*x},${-4*z}) rotate(${pose.yaw*180/Math.PI})`}
+        d="M0 -4L3 3L0 1.7L-3 3Z" />
     </svg>
-    <span className="ul-coordinates" aria-hidden="true">{x}, {z}</span>
   </section>;
 }
 
@@ -177,13 +158,30 @@ function CreaturePortrait({kind}: {kind: keyof typeof portraits}) {
   </svg>;
 }
 
+export function Seals({encounters}: {encounters: EncounterSnapshot}) {
+  const count = encounters.enemies.filter(enemy => enemy.acknowledged).length;
+  return <section className="ul-seals" aria-label="Apparition seals">
+    <div className="ul-board-heading"><strong>Seals</strong><span>{count} / {ENEMIES.length}</span></div>
+    <div className="ul-stamps">
+      {ENEMIES.map(def => {
+        const marked = encounters.enemies.some(enemy => enemy.id === def.id && enemy.acknowledged);
+        return <span key={def.id} data-marked={marked}>
+          <CreaturePortrait kind={def.kind} />
+          <span className="ul-sr">{def.name} {marked ? 'sealed' : 'unsealed'}</span>
+        </span>;
+      })}
+    </div>
+    <p>{count === ENEMIES.length ? 'The third eye opens.' : 'Touch each apparition.'}</p>
+  </section>;
+}
+
 export function EncounterPlate({encounters, mode, onEnemy}: {
   encounters: EncounterSnapshot; mode: Mode; onEnemy: (id: string) => void;
 }) {
   const attack = mode === 'EXPLORE';
   const visible = encounters.enemies.filter(enemy => enemy.visible);
   return <section className="ul-target-board" aria-label="Enemy encounters">
-    <div className="ul-board-heading"><strong>Encounter</strong></div>
+    <div className="ul-board-heading"><strong>Encounter</strong><span>II</span></div>
     {visible.length === 0 && <p className="ul-no-target">No creature in view</p>}
     {visible.map(enemy => {
       const definition = ENEMIES.find(item => item.id === enemy.id);
@@ -191,7 +189,15 @@ export function EncounterPlate({encounters, mode, onEnemy}: {
       const accessibleName = definition.name[0] + definition.name.slice(1).toLowerCase();
       return <div key={enemy.id} className="ul-target" data-selected={enemy.id === encounters.selectedId}
           data-reacting={enemy.reaction > 0}>
-        <CreaturePortrait kind={definition.kind} />
+        <div className="ul-medallion" aria-hidden="true">
+          <svg viewBox="-50 -50 100 100" fill="none" stroke="currentColor" strokeWidth=".8">
+            <circle r="32" /><circle r="35" strokeDasharray="1 2" />
+            {Array.from({length: 48}, (_, i) => (
+              <path key={i} transform={`rotate(${i*7.5})`} d={`M0 36 V${i%6===0 ? 50 : i%2===0 ? 45 : 40}`} />
+            ))}
+          </svg>
+          <CreaturePortrait kind={definition.kind} />
+        </div>
         <div className="ul-target-info">
           <strong>{definition.name}</strong>
           <span className="ul-target-band">{definition.signal}</span>
@@ -221,17 +227,16 @@ export function ManaPlate({mana, onCast, canCast, mode, source}: {
     <div className="ul-board-heading"><strong>Mana</strong><span aria-hidden="true">{percent}%</span></div>
     <meter className="ul-mana-bar" min={0} max={100} value={percent} aria-label="Mana charge" />
     <p className="ul-mana-note" aria-hidden="true">
-      <span>{source === 'live' ? 'MID -> MP' : source === 'paused' ? 'MP HELD' : 'NO LIVE MP'}</span>
-      <span>COST 60%</span>
-      <span>TARGET REQ</span>
-      {mode !== 'EXPLORE' && <span>EXPLORE REQ</span>}
+      <span>{source === 'live' ? 'Mid → MP' : 'MP held'}</span>
+      <span>Cost 60%</span>
+      <span>{mode !== 'EXPLORE' ? 'Explore to cast' : 'Target required'}</span>
     </p>
     <p className="ul-sr" id="ul-static-description">
       {source === 'live' ? 'Midrange audio charges mana.' : 'Mana charge is held while live analysis is unavailable.'}
       {' '}Casting Static bends the dungeon light. It requires 60% mana, a creature in view, and Explore mode.
     </p>
     <button type="button" className="ul-target-action ul-cast" aria-label="Cast static" aria-describedby="ul-static-description"
-      disabled={mode !== 'EXPLORE' || !canCast} onClick={onCast}>Cast</button>
+      disabled={mode !== 'EXPLORE' || !canCast} onClick={onCast}>Cast static</button>
   </section>;
 }
 
@@ -239,15 +244,16 @@ export function SignalMap() {
   return <details className="ul-signal-map">
     <summary>Signal map</summary>
     <dl>
-      <div><dt>Bass</dt><dd>Bass and sub brighten lanterns. Bass moves the Bone Listener.</dd></div>
-      <div><dt>Mid</dt><dd>Mids light the transmitter runes, change the Hollow Eye’s pupil, and charge the Static spell.</dd></div>
-      <div><dt>High</dt><dd>Highs stir dust and move the Ash Moth’s wings.</dd></div>
-      <div><dt>Power</dt><dd>Sustained intensity and brightness change the fog.</dd></div>
-      <div><dt>Tempo</dt><dd>A confident tempo estimate sets the torch pulse, creature cadence, transmitter breath, rune and dust accents, and your headphone glint.</dd></div>
+      <div><dt>Bass</dt><dd>Bass and sub push stones into the aisle, brighten lanterns and move the Bone Listener.</dd></div>
+      <div><dt>Mid</dt><dd>Mids light the carvings and runes, widen the Hollow Eye’s pupil and charge Static.</dd></div>
+      <div><dt>High</dt><dd>Highs stir dust, glint on gold and move the Ash Moth’s wings.</dd></div>
+      <div><dt>Power</dt><dd>Sustained energy lifts the vault and lights the windows. Sharp attacks send a ripple down the aisle.</dd></div>
+      <div><dt>Tempo</dt><dd>A confident tempo estimate sets the torch pulse, creature cadence, transmitter breath, rune accents and your headphone glint.</dd></div>
       <div><dt>Cues</dt><dd>The mix opens the gate at 1:18. With no live analysis, cues guide the atmosphere.</dd></div>
     </dl>
     <p><strong>DRIFT</strong> follows the mix. <strong>STILL</strong> holds the camera. In either mode, select a creature to provoke a reaction.</p>
-    <p><strong>EXPLORE</strong> lets you move freely and attack. Three hits disperse a creature for this loop. Encounters are optional.</p>
+    <p><strong>EXPLORE</strong> lets you move with the arrows or W/A/S/D and attack. Three hits disperse a creature for this loop. Encounters are optional.</p>
+    <p><strong>SEALS</strong> Touch each apparition in one passage to open the eye in the hall. Seeking or starting a new passage clears the seals.</p>
     <p><strong>CAST STATIC</strong> bends the dungeon light. It requires Explore mode, 60% mana, and a creature in view.</p>
   </details>;
 }
