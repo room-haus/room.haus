@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#eeede5" />
-    <% const {page, sections} = htmlWebpackPlugin.options; const archive = !page; const home = archive || page.path === '/'; const initialPanel = home ? 'splash' : page.collection ? 'season' : 'collective'; %>
+    <% const archive = !page; const home = archive || page.path === '/'; const initialPanel = home ? 'splash' : page.collection ? 'season' : 'collective'; %>
     <title><%= home ? 'ROOM' : page.title + ' | ROOM' %></title>
     <% if (!archive) { %>
     <meta name="description" content="<%- page.description %>" />
@@ -23,7 +23,7 @@
       <header class="entrance-header">
         <% if (homePanel) { %><h1><% } %>
         <a class="entrance-home" href="/" aria-label="<%= homePanel ? 'ROOM' : 'ROOM home' %>">
-          <img src="<%= require('./images/logo.png') %>" alt="ROOM" width="1307" height="240" />
+          <img src="<%= asset('logo.png') %>" alt="ROOM" width="1307" height="240" />
         </a>
         <% if (homePanel) { %></h1><% } %>
         <p class="entrance-descriptor">Visual studio &amp;<br />music platform</p>
@@ -31,7 +31,7 @@
       <% } else { %>
       <header class="site-header">
         <a class="wordmark" href="/" aria-label="ROOM home">
-          <img src="<%= require('./images/logo.png') %>" alt="ROOM" width="1307" height="240" />
+          <img src="<%= asset('logo.png') %>" alt="ROOM" width="1307" height="240" />
         </a>
         <nav class="out-links" aria-label="Contact and social links">
           <a href="https://soundcloud.com/room-haus">SoundCloud<span aria-hidden="true">↗</span></a>
@@ -59,7 +59,7 @@
           <% } %>
         </div>
         <p class="study-title">Virtual<br />Imprints</p>
-        <img class="study-form study-poster" src="<%= require('./images/punctuation-study.svg') %>" alt="A cobalt loop built from tightly layered rows of brackets and parentheses" width="720" height="520" />
+        <img class="study-form study-poster" src="<%= asset('punctuation-study.svg') %>" alt="A cobalt loop built from tightly layered rows of brackets and parentheses" width="720" height="520" />
         <canvas class="study-form study-model" width="720" height="520" role="group" aria-label="Punctuation loop. Drag, swipe or use arrow keys to turn." aria-hidden="true"></canvas>
         <span class="loop-key-hint" aria-hidden="true">Arrow keys to turn</span>
         <button class="rotation-toggle" type="button" hidden>Rotate loop</button>
@@ -79,8 +79,8 @@
         </div>
         <div class="season-empty" aria-label="<%= page?.collection || 'Mixes' %>">
           <p>Coming soon</p>
-          <button type="button" class="sound-key" aria-label="Play bruh sound effect" hidden><span class="sound-art" aria-hidden="true"><% for (const row of require('./content/bruh-art.json')) { %><span><%= row.replace(/ /g, '\u00a0') %></span><% } %></span></button>
-          <audio controls preload="none" src="<%= require('./audio/assets/bruh.mp3') %>" aria-label="Bruh sound effect"></audio>
+          <button type="button" class="sound-key" aria-label="Play bruh sound effect" hidden><span class="sound-art" aria-hidden="true"><% for (const row of soundArt) { %><span><%= row.replace(/ /g, '\u00a0') %></span><% } %></span></button>
+          <audio controls preload="none" src="<%= asset('bruh.mp3') %>" aria-label="Bruh sound effect"></audio>
           <span class="sound-status" role="status"></span>
         </div>
       </section>
@@ -88,11 +88,11 @@
       <section class="collective-page">
         <div class="section-heading"><h1 tabindex="-1">Collective</h1></div>
         <div class="member-grid">
-          <% for (const member of require('./content/collective.json')) { %>
+          <% for (const member of collective) { %>
           <figure class="member">
             <button class="portrait" type="button" aria-label="Reveal haunted portrait of <%- member.name %>" aria-pressed="false">
-              <img src="<%= require('./images/collective/' + member.image + '.jpg') %>" alt="Fictional businessman in a studio portrait" width="720" height="900" />
-              <img class="pixel-print" src="<%= require('./images/collective/' + member.image + '-demonic-pixels.png') %>" alt="" width="64" height="80" />
+              <img src="<%= asset(member.image + '.jpg') %>" alt="Fictional businessman in a studio portrait" width="720" height="900" />
+              <img class="pixel-print" src="<%= asset(member.image + '-demonic-pixels.png') %>" alt="" width="64" height="80" />
             </button>
             <figcaption><span><%- member.name %></span><small><%- member.role %></small></figcaption>
           </figure>
@@ -114,7 +114,7 @@
     </main>
     <% } %>
       <div id="root"<%- archive ? '' : ' inert aria-hidden="true"' %>></div>
-      <img class="room-mark" src="<%= require('./images/logo.png') %>" alt="" aria-hidden="true" hidden />
+      <img class="room-mark" src="<%= asset('logo.png') %>" alt="" aria-hidden="true" hidden />
     </div>
   </body>
 </html>

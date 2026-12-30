@@ -1,7 +1,7 @@
 const {EnvironmentPlugin} = require('webpack');
 const path = require('node:path');
 const CopyPlugin = require('copy-webpack-plugin');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
+const sitePages = require('./scripts/site-pages.cjs');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 
 const entrancePages = require('./src/content/entrance.json');
@@ -80,6 +80,9 @@ const site = (_env, argv) => ({
     new EnvironmentPlugin({ROOM_MEDIA_ORIGIN: '', ROOM_MX029_AUDIO_URL: ''}),
     new MiniCssExtractPlugin({filename: 'assets/[name].[contenthash:12].css'}),
     new CopyPlugin({patterns: [
+      {from: path.join(src, 'favicon.png'), to: 'favicon.png'},
+      {from: path.join(src, 'audio/assets/bruh.mp3'), to: 'assets/[name].[contenthash:12][ext]'},
+      {from: path.join(src, 'images/collective/*.{jpg,png}'), to: 'assets/[name].[contenthash:12][ext]'},
       ...['instrumentserif', 'googlesanscode'].map((family) => ({
         from: path.join(src, 'styles/fonts', family, 'OFL.txt'),
         to: 'assets/' + family + '-license.[contenthash:12].txt',
@@ -90,34 +93,7 @@ const site = (_env, argv) => ({
       {from: path.join(src, 'babylon/textures/environment.dds'), to: 'models/CD/environment.dds'},
       {from: path.join(modelRoot, 'MX018/environment.dds'), to: 'models/MX018/environment.dds'},
     ]}),
-    new HtmlWebpackPlugin({
-      filename: 'takes/index.html',
-      chunks: ['takes'],
-      template: './src/experiences/takes/index.html',
-      favicon: './src/favicon.png',
-    }),
-    new HtmlWebpackPlugin({
-      filename: 'labs/index.html',
-      chunks: ['labs'],
-      template: './src/labs/index.html',
-      favicon: './src/favicon.png',
-    }),
-    new HtmlWebpackPlugin({
-      filename: 'mixes/index.html',
-      chunks: ['main'],
-      template: './src/entrance.html',
-      page: null,
-      sections,
-      favicon: './src/favicon.png',
-    }),
-    ...entrancePages.map((page) => new HtmlWebpackPlugin({
-      filename: page.path.slice(1) + 'index.html',
-      chunks: ['main'],
-      template: './src/entrance.html',
-      favicon: './src/favicon.png',
-      page,
-      sections,
-    })),
+    sitePages({entrancePages, sections}),
   ],
   optimization: {
     runtimeChunk: 'single',
