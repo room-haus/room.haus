@@ -1,3 +1,4 @@
+import discPoster from '../experiences/disc-studies/poster.jpg';
 import underlevelPoster from '../experiences/underlevel/assets/threshold.png';
 import balancePoster from '../experiences/hanging-balance/assets/poster.svg';
 import ensemblePoster from '../experiences/odd-ensemble/assets/poster.svg';
@@ -25,6 +26,8 @@ export const experiences = [
     load:()=>import(/* webpackChunkName: "audio-processing" */ '../experiences/audio-processing')},
   {id:'audio-reference',category:'audio-experiments',title:'Audio routing check',description:'Development reference for Original, a reversible processor and one quiet kit hit. Shared audio foundation, not a themed experiment.',poster:audioPoster,
     load:()=>import(/* webpackChunkName: "audio-reference" */ '../experiences/audio-reference')},
+  {id:'disc-studies',category:'experiences',title:'Disc Studies',description:'Bend, split and twist a silver disc to slow the music, bring in echoes or sweep a filter. Play the loop or load your own audio.',poster:discPoster,
+    load:()=>import(/* webpackChunkName: "disc-studies" */ '../experiences/disc-studies')},
   {id:'underlevel',title:'The Underlevel',description:'A passive-first audiovisual dungeon. Let MX029 guide you from the corridor into the hall.',poster:underlevelPoster,
     load:()=>import(/* webpackChunkName: "underlevel" */ '../experiences/underlevel')},
   {id:'hanging-balance',category:'interactives',title:'Hanging Balance',description:'Five unlikely objects hang together. Listen to a mix, shift a weight, and let the rest follow.',poster:balancePoster,

@@ -11,6 +11,7 @@ const labsSpecs = [
   '**/audio-processing.spec.cjs',
   '**/audio-research.spec.cjs',
   '**/labs.spec.cjs',
+  '**/disc-studies.spec.cjs',
   '**/underlevel.spec.cjs',
   '**/listening-toys.spec.cjs',
   '**/endless-rally.spec.cjs',
